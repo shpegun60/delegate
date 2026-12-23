@@ -2068,11 +2068,8 @@ If `bind` receives a pointer lvalue, it borrows that pointer variable too; both
 the variable and its selected instance must stay valid. Engagement reports a
 stored binding, not the validity of resources referenced by the callable.
 
-Assigning a null function pointer of the delegate's own signature or a null
-`borrow_t` pointer triggers the assert hook; if it returns, the delegate becomes
-empty. A null function pointer of another signature and a null member pointer
-trigger it too, but since 1.2.2 assigning one keeps the old target, as a failed
-allocation does. Invalid invocation still requires a
+Null pointer assignment and null `borrow_t` pointers trigger the assert hook;
+if it returns, the delegate becomes empty. Invalid invocation still requires a
 non-returning hook to prevent undefined behavior. All translation units must
 use the same header revision and configuration; rebuild consumers together.
 

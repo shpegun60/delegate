@@ -23,9 +23,6 @@ What changes for existing code:
   temporary delegate on the stack. In the Cortex-M4 probe (GCC 14.3) `assign_own`
   grows from 19 to 91 instructions at `-O2` and from 12 to 42 at `-Os`. Keep
   `borrow`, `bind` or a function pointer for frequent rebinding.
-- With an assert hook that returns, or in Release, assigning a null function
-  pointer of another signature or a null member pointer keeps the old target;
-  1.2.1 left the delegate empty. Assign `nullptr` or call `reset()` to clear.
 
 ## 1.2.1 — 2026-10-18
 
