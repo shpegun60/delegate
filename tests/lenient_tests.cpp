@@ -53,6 +53,15 @@ int main()
     tiny::delegate_sbo<void()> no_memory_sbo{source};
     CHECK(g_asserts == 10 && !no_memory && !no_memory_sbo);
     CHECK(NullAllocation::constructions == 1);
+
+    // Assignment keeps the previous target when its replacement gets no memory.
+    int calls = 0;
+    no_memory = [&calls] { ++calls; };
+    no_memory_sbo = [&calls] { ++calls; };
+    no_memory = source;
+    no_memory_sbo = source;
+    CHECK(g_asserts == 12 && no_memory.call_if() && no_memory_sbo.call_if() && calls == 2);
+    CHECK(NullAllocation::constructions == 1);
 #endif
 
     // A larger wrapper may own a smaller delegate moved into it.

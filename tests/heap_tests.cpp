@@ -95,16 +95,16 @@ static void mutableCopyOnlyAssignment()
         CHECK(d().value == 17 && counts.alive == 2 && counts.copies == 2);
         CHECK(counts.destroyed == 1);
 
-        // Escaping the entire owned target is supported: preserve it before reset.
+        // Escaping the entire owned target is supported: one copy, then a pointer handoff.
         d().value = 29;
         d = d();
-        CHECK(d().value == 29 && counts.alive == 2 && counts.copies == 4);
-        CHECK(counts.destroyed == 3);
+        CHECK(d().value == 29 && counts.alive == 2 && counts.copies == 3);
+        CHECK(counts.destroyed == 2);
         CHECK(g_news == base_news + 3 && g_deletes == base_deletes + 2);
         d.reset();
-        CHECK(!d && counts.alive == 1 && counts.destroyed == 4);
+        CHECK(!d && counts.alive == 1 && counts.destroyed == 3);
     }
-    CHECK(counts.alive == 0 && counts.copies == 4 && counts.destroyed == 5);
+    CHECK(counts.alive == 0 && counts.copies == 3 && counts.destroyed == 4);
     CHECK(g_news == base_news + 3 && g_deletes == base_deletes + 3);
 }
 
@@ -149,13 +149,13 @@ static void volatileRvalueOnlyAssignment()
         CHECK(&owned != &source);
         owned.value = 29;
         d = d();
-        CHECK(d().value == 29 && counts.alive == 2 && counts.moves == 4);
-        CHECK(counts.destroyed == 3);
+        CHECK(d().value == 29 && counts.alive == 2 && counts.moves == 3);
+        CHECK(counts.destroyed == 2);
         CHECK(g_news == base_news + 3 && g_deletes == base_deletes + 2);
         d.reset();
-        CHECK(!d && counts.alive == 1 && counts.destroyed == 4);
+        CHECK(!d && counts.alive == 1 && counts.destroyed == 3);
     }
-    CHECK(counts.alive == 0 && counts.moves == 4 && counts.destroyed == 5);
+    CHECK(counts.alive == 0 && counts.moves == 3 && counts.destroyed == 4);
     CHECK(g_news == base_news + 3 && g_deletes == base_deletes + 3);
 }
 
