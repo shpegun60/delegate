@@ -408,3 +408,28 @@ clean/intermediate versus final rebuild distinction. These results describe the
 tested working-tree snapshot before publication. Version 1.2.1 includes the
 audit corrections relative to v1.2.0; the starting-SHA remote CI does not qualify
 those corrections.
+
+## Version 1.2.2 — 2026-12-23
+
+Brings in the three lifetime corrections the telemetry SDK carried in its copy
+of the header (staged assignment, bounded reentry, nullable allocation). The
+header is that copy byte for byte, SHA-256 with LF line endings
+`69ea681b7934303d222f3160a660d7048e6667abc1e4862ad04e8c6607607d05`.
+The limits above on rebinding from target constructors and destructors and on
+assignment from a subobject of the old target no longer apply.
+
+- `lifetime_tests` and the changed assertions of `exception_tests`,
+  `lenient_heap_tests` and `heap_tests` fail with the 1.2.1 header. Each added
+  guard was removed in turn, in both types (26 variants); a test failed every time.
+- MinGW GCC 15.1, C++17/20, Debug/Release, `-Werror`: 17/17 CTest entries in
+  Debug and 16/17 in Release. `heap_tests` fails there with the 1.2.1 header
+  too: GCC 15 assumes at `-O3` that a replaced `operator new` changes no global
+  state, so the test reads stale counters. It passes with
+  `-fno-assume-sane-operators-new-delete`.
+- The telemetry SDK's three delegate checks pass in C++17 and C++20
+  (898, 1,764 and 85 checks).
+- ARM GCC 14.3.1: 20 Cortex-M compile configurations and the code-generation
+  gates passed; the dispatch, query and `delegate_ref` rebinding probes have the
+  same instructions as with 1.2.1.
+
+No MSVC, Clang, sanitizer or board run was made locally; CI covers the first three.
