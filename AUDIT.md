@@ -421,11 +421,11 @@ assignment from a subobject of the old target no longer apply.
 - `lifetime_tests` and the changed assertions of `exception_tests`,
   `lenient_heap_tests` and `heap_tests` fail with the 1.2.1 header. Each added
   guard was removed in turn, in both types (26 variants); a test failed every time.
-- MinGW GCC 15.1, C++17/20, Debug/Release, `-Werror`: 17/17 CTest entries in
-  Debug and 16/17 in Release. `heap_tests` fails there with the 1.2.1 header
-  too: GCC 15 assumes at `-O3` that a replaced `operator new` changes no global
-  state, so the test reads stale counters. It passes with
-  `-fno-assume-sane-operators-new-delete`.
+- MinGW GCC 15.1, C++17/20, Debug/Release, `-Werror`, four configurations with
+  17/17 CTest entries. `heap_tests` is now built with
+  `-fno-assume-sane-operators-new-delete` on GCC 15 and later. Without it the
+  Release test fails with the 1.2.1 header too: GCC 15 assumes that a replaced
+  `operator new` changes no global state, and the test reads stale counters.
 - The telemetry SDK's three delegate checks pass in C++17 and C++20
   (898, 1,764 and 85 checks).
 - ARM GCC 14.3.1: 20 Cortex-M compile configurations and the code-generation

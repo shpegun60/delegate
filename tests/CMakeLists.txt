@@ -24,6 +24,11 @@ endif()
 add_executable(edge_tests edge_tests.cpp)
 add_executable(cross_tu_tests cross_tu_impl.cpp cross_tu_tests.cpp)
 add_executable(heap_tests heap_tests.cpp)
+# GCC 15 assumes a replaced operator new changes no global state, so at -O3 it
+# reads this test's allocation counters stale. The option was added with that.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 15)
+    target_compile_options(heap_tests PRIVATE -fno-assume-sane-operators-new-delete)
+endif()
 add_executable(lenient_tests lenient_tests.cpp)
 add_executable(lenient_heap_tests lenient_tests.cpp)
 target_compile_definitions(lenient_heap_tests PRIVATE TINY_DELEGATE_ENABLE_HEAP_FALLBACK=1)
