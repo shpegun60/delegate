@@ -40,6 +40,19 @@ int main()
     tiny::delegate_sbo<int(Target&)> member_sbo{static_cast<int (Target::*)()>(nullptr)};
     CHECK(g_asserts == 6 && !member && !member_sbo);
 
+    // Assigning such a null pointer empties an engaged delegate too.
+    static int (*const none)() = nullptr;
+    adapted = [] {};
+    adapted_sbo = [] {};
+    member = [](Target&) { return 1; };
+    member_sbo = [](Target&) { return 1; };
+    adapted = none;
+    adapted_sbo = none;
+    member = static_cast<int (Target::*)()>(nullptr);
+    member_sbo = static_cast<int (Target::*)()>(nullptr);
+    CHECK(g_asserts == 10 && !adapted && !adapted_sbo && !member && !member_sbo);
+    g_asserts = 6;
+
     auto f = [] {};
     ref = tiny::borrow(f);
     d = tiny::borrow(f);
