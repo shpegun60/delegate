@@ -5,7 +5,7 @@
 
 `tiny_delegate.hpp` is a compact C++17/C++20 callback library with three related delegate types:
 
-Current version: **1.2.1**. See [CHANGELOG.md](CHANGELOG.md) for release changes.
+Current version: **1.2.2**. See [CHANGELOG.md](CHANGELOG.md) for release changes.
 
 - `tiny::delegate_ref<Sig>`: non-owning, cheap to copy and rebind
 - `tiny::delegate_sbo<Sig, InlineBytes, InlineAlign>`: owning, move-only, SBO-first
@@ -310,6 +310,12 @@ on the measured ARM32 and x64 targets.
 | call | 0.25 ns | 0.93 ns (`ref` and owning alike) | 0.94 ns |
 | assign small lambda (16 B capture) | — | **0.94 ns** | 3.0 ns |
 | assign big lambda (48 B capture) | — | **0.96 ns, inline** | 21.4 ns, **heap allocation each time** |
+
+The assignment rows were recorded before version 1.2.2, which prepares a
+replacement before destroying the old target. On one x64 host (GCC 15.1, -O2,
+`delegate<Sig, 64>`), 1.2.1 → 1.2.2 measured 1.0 → 8.0 ns for the 16 B capture
+and 1.5 → 4.0 ns for the 48 B one, against 1.3 and 22 ns for `std::function`:
+small-capture assignment is no longer the faster one. Calls are unchanged.
 
 The recorded 48 B inline result requires an explicitly enlarged inline
 capacity (for example, `delegate<Sig, 64>`); it does not fit the current
@@ -2039,26 +2045,34 @@ invocation against concurrent mutation, including an ISR interrupting a task.
 a mutable target; constness does not imply thread safety.
 
 Constructors and assignment can propagate exceptions from copying, conversion
-or heap allocation. Ordinary assignment destroys the old target first; failure
-then leaves an empty, reusable delegate. Function-pointer conversion and saving
-an aliased source run before reset, so failure there preserves the old target.
-Moves and reset do not throw.
+or heap allocation. Assignment prepares the replacement before destroying the
+old target, so a failure keeps the old target, including a class-specific
+allocation that returns null. What a constructor did to its source is not
+undone. Preparing takes a temporary delegate on the stack and one more
+non-throwing move of an inline target. Moves and reset do not throw.
 
-A target destructor sees its owner empty and may call `reset()` again. Other
-mutation of the same delegate from a target constructor, move constructor or
-destructor is unsupported. Do not destroy or replace a running owned callable
+While an owner constructs, relocates or destroys its target, that owner is
+empty. From the target's constructor, move constructor or destructor, `reset()`
+on the owner does nothing, moving from it yields an empty delegate, and
+assignment to it is refused silently, before the source is copied, moved or
+converted. Ordinary assignment works again when the operation ends. This is not
+thread synchronization. Do not destroy or replace a running owned callable
 and then access its captures. For a completion callback that may install a new
 callback, move the old delegate to a local owner before invoking it.
 
-Assignment from a reference to the entire currently owned callable is supported.
-An assignment source or borrowed target must not be a subobject that replacing
-the delegate destroys. Borrowing or binding never extends an object's lifetime.
+An assignment source may be the entire currently owned callable, a callable
+inside it, or a delegate of the same type inside it. A borrowed target must not
+be inside the callable that replacing the delegate destroys. Borrowing or
+binding never extends an object's lifetime.
 If `bind` receives a pointer lvalue, it borrows that pointer variable too; both
 the variable and its selected instance must stay valid. Engagement reports a
 stored binding, not the validity of resources referenced by the callable.
 
-Null pointer assignment and null `borrow_t` pointers trigger the assert hook;
-if it returns, the delegate becomes empty. Invalid invocation still requires a
+Assigning a null function pointer of the delegate's own signature or a null
+`borrow_t` pointer triggers the assert hook; if it returns, the delegate becomes
+empty. A null function pointer of another signature and a null member pointer
+trigger it too, but since 1.2.2 assigning one keeps the old target, as a failed
+allocation does. Invalid invocation still requires a
 non-returning hook to prevent undefined behavior. All translation units must
 use the same header revision and configuration; rebuild consumers together.
 
@@ -2170,8 +2184,11 @@ so Release exercises the library with its real `NDEBUG` policy.
   handoffs and throwing-move placement.
 - `hardening_tests`, `hardening_heap_tests`: return-reference constraints,
   conversion categories, aliased assignment and destructor-initiated reset.
-- `exception_tests`, `exception_heap_tests`: failed construction/allocation,
-  reuse after failure, exception propagation and copy-only heap targets.
+- `exception_tests`, `exception_heap_tests`: failed construction/allocation
+  keeping the old target, exception propagation and copy-only heap targets.
+- `lifetime_tests`, `lifetime_heap_tests`: replacement from inside the old
+  target, and every operation on an owner from its target's constructor, move
+  and destructor.
 - `lenient_tests`, `lenient_heap_tests`: null pointer and allocation failure
   handling when a custom assert hook returns.
 - `policy_tests`: actual Debug/Release macro behavior and, on POSIX Debug

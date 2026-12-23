@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.2.2 — 2026-12-23
+
+Corrections to assignment and reset of the owning types, `tiny::delegate` and
+`tiny::delegate_sbo`. Object layout, invocation code and `delegate_ref` are
+unchanged.
+
+- Assignment prepares the replacement before destroying the old target. The
+  source may now be a callable, or a delegate of the same type, inside the old
+  target; it used to be destroyed before it was read.
+- A failed copy, conversion or allocation during assignment keeps the old
+  target instead of leaving the delegate empty. The same holds when a
+  class-specific `operator new` returns null and the assert hook returns.
+- While an owner constructs, relocates or destroys its target, that owner stays
+  empty: assignment to it from inside the target is refused before the source is
+  touched. Such an assignment used to be taken and then overwritten by the
+  replacement in progress, and its target was never destroyed.
+
+What changes for existing code:
+
+- Assignment of an owned callable makes one more non-throwing move and uses a
+  temporary delegate on the stack. In the Cortex-M4 probe (GCC 14.3) `assign_own`
+  grows from 19 to 91 instructions at `-O2` and from 12 to 42 at `-Os`. Keep
+  `borrow`, `bind` or a function pointer for frequent rebinding.
+- With an assert hook that returns, or in Release, assigning a null function
+  pointer of another signature or a null member pointer keeps the old target;
+  1.2.1 left the delegate empty. Assign `nullptr` or call `reset()` to clear.
+
 ## 1.2.1 — 2026-10-18
 
 - Fixed assignment from callables with restricted copy/move source categories
