@@ -31,7 +31,7 @@ static void throwingConstruction() {
 
         D d{[] { return 1; }};
         try { d = source; CHECK(false); } catch (const Failure&) {}
-        CHECK(!d && !d.call_if()); // Basic exception guarantee: empty and reusable.
+        CHECK(d && d() == 1); // Strong exception guarantee: the old target survives.
         CHECK(F::alive == 1 && F::allocations == F::frees);
 
         F::fail = false;
@@ -77,7 +77,7 @@ template <class D>
 static void heapContracts() {
     D d{[] { return 1; }};
     try { d = AllocationFailure{}; CHECK(false); } catch (const std::bad_alloc&) {}
-    CHECK(!d);
+    CHECK(d && d() == 1);
     CopyOnly source;
     const int before = CopyOnly::copies;
     d = source;
